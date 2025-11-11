@@ -1,0 +1,35 @@
+<div class="container mt-5">
+  <h3 class="text-primary mb-4">Ažuriraj korisnika</h3>
+  <form (ngSubmit)="updateUser()">
+    <div class="mb-3">
+      <label class="form-label">Ime</label>
+      <input [(ngModel)]="firstName" name="firstName" class="form-control" placeholder="Ime" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Prezime</label>
+      <input [(ngModel)]="lastName" name="lastName" class="form-control" placeholder="Prezime" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Email</label>
+      <input [(ngModel)]="email" name="email" type="email" class="form-control" placeholder="Email" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Lozinka</label>
+      <input [(ngModel)]="password" name="password" type="password" class="form-control" placeholder="Lozinka" required>
+    </div>
+
+    <label class="form-label">Dozvole:</label>
+    <div class="form-check" *ngFor="let p of allPermissions">
+      <input 
+        class="form-check-input" 
+        type="checkbox" 
+        [checked]="hasPermissionSelected(p)"
+        (change)="togglePermission(p)"
+        [id]="p">
+      <label class="form-check-label" [for]="p">{{ p | permissionName }}</label>
+    </div>
+
+    <button type="submit" class="btn btn-primary mt-3">Ažuriraj korisnika</button>
+    <button type="button" class="btn btn-secondary mt-3 ms-2" routerLink="/users">Otkaži</button>
+  </form>
+</div>

@@ -1,0 +1,171 @@
+<div class="container mt-5">
+  <h3 class="text-primary mb-4">Mašine</h3>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Pretraga</h5>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Naziv</label>
+          <input 
+            [(ngModel)]="searchName" 
+            class="form-control" 
+            placeholder="Pretraži po nazivu">
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label">Od</label>
+          <input 
+            [(ngModel)]="dateFrom" 
+            type="date" 
+            class="form-control">
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label">Do</label>
+          <input 
+            [(ngModel)]="dateTo" 
+            type="date" 
+            class="form-control">
+        </div>
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label">Stanje</label>
+        <div>
+          <div class="form-check form-check-inline" *ngFor="let status of availableStatuses">
+            <input 
+              class="form-check-input" 
+              type="checkbox" 
+              [checked]="isStatusSelected(status)"
+              (change)="toggleStatus(status)"
+              [id]="'status-' + status">
+            <label class="form-check-label" [for]="'status-' + status">
+              {{ status | machineStatus }}
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary me-2" (click)="applyFilters()">Pretraži</button>
+      <button class="btn btn-secondary" (click)="clearFilters()">Resetuj</button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered shadow-sm">
+        <thead class="table-primary">
+          <tr>
+            <th>ID</th>
+            <th>Naziv</th>
+            <th>Stanje</th>
+            <th>Datum kreiranja</th>
+            <th class="text-center">Akcije</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let machine of filteredMachines">
+            <td>{{ machine.id }}</td>
+            <td>{{ machine.name }}</td>
+            <td>
+              <span 
+                class="badge" 
+                [ngClass]="{
+                  'bg-success': machine.status === MachineStatus.RUNNING,
+                  'bg-secondary': machine.status === MachineStatus.STOPPED
+                }">
+                {{ machine.status | machineStatus }}
+              </span>
+            </td>
+            <td>
+              <div>{{ machine.createdAt | date:'dd.MM.yyyy' }}</div>
+              <small class="text-muted">{{ machine.createdAt | relativeDate }}</small>
+            </td>
+            <td class="text-center">
+              <div class="btn-group btn-group-sm" role="group">
+                <button 
+                  *ngIf="auth.hasPermission('start_machine')"
+                  class="btn btn-success" 
+                  [disabled]="machine.status === MachineStatus.RUNNING || operationInProgress[machine.id]"
+                  (click)="startMachine(machine.id)">
+                  Upali
+                </button>
+                <button 
+                  *ngIf="auth.hasPermission('stop_machine')"
+                  class="btn btn-danger" 
+                  [disabled]="machine.status === MachineStatus.STOPPED || operationInProgress[machine.id]"
+                  (click)="stopMachine(machine.id)">
+                  Ugasi
+                </button>
+                <button 
+                  *ngIf="auth.hasPermission('restart_machine')"
+                  class="btn btn-warning" 
+                  [disabled]="machine.status === MachineStatus.STOPPED || operationInProgress[machine.id]"
+                  (click)="restartMachine(machine.id)">
+                  Restartuj
+                </button>
+                <button 
+                  *ngIf="auth.hasPermission('destroy_machine')"
+                  class="btn btn-outline-danger" 
+                  [disabled]="operationInProgress[machine.id]"
+                  (click)="destroyMachine(machine.id)">
+                  Uništi
+                </button>
+                <button 
+                  class="btn btn-outline-primary" 
+                  [disabled]="operationInProgress[machine.id]"
+                  (click)="scheduleMachine(machine)">
+                  Zakaži
+                </button>
+              </div>
+              <div *ngIf="operationInProgress[machine.id]" class="mt-2">
+                <small class="text-muted">Operacija u toku...</small>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredMachines.length === 0">
+            <td colspan="5" class="text-center text-muted">Nema mašina za prikaz</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="showScheduleForm" (click)="closeScheduleForm()"></div>
+<div class="modal-dialog" *ngIf="showScheduleForm">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title">Zakaži operaciju - {{ selectedMachine?.name }}</h5>
+      <button type="button" class="btn-close" (click)="closeScheduleForm()"></button>
+    </div>
+    <div class="modal-body">
+      <div class="mb-3">
+        <label class="form-label">Operacija</label>
+        <select [(ngModel)]="scheduleOperation" class="form-select">
+          <option value="START">Upali</option>
+          <option value="STOP">Ugasi</option>
+          <option value="RESTART">Restartuj</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Datum</label>
+        <input 
+          [(ngModel)]="scheduleDate" 
+          type="date" 
+          class="form-control" 
+          required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Vreme</label>
+        <input 
+          [(ngModel)]="scheduleTime" 
+          type="time" 
+          class="form-control" 
+          required>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeScheduleForm()">Otkaži</button>
+      <button type="button" class="btn btn-primary" (click)="confirmSchedule()">Zakaži</button>
+    </div>
+  </div>
+</div>
+
