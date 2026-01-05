@@ -3,7 +3,6 @@ package com.raf.nwp.dto;
 import com.raf.nwp.model.Permission;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -27,6 +26,5 @@ public class RegisterRequest {
     @Email(message = "Email mora biti validan")
     private String email;
 
-    @NotEmpty(message = "Lista permisija ne može biti prazna")
     private List<Permission> permissions;
 }

@@ -18,7 +18,6 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        // User 1: Jovan Stanković
         if (!userRepository.existsByEmail("jovan@raf.rs")) {
             User jovan = new User();
             jovan.setFirstName("Jovan");
@@ -41,7 +40,6 @@ public class DataInitializer implements CommandLineRunner {
             userRepository.save(jovan);
         }
 
-        // User 2: Petar Petrović
         if (!userRepository.existsByEmail("petar@raf.rs")) {
             User petar = new User();
             petar.setFirstName("Petar");
@@ -59,7 +57,6 @@ public class DataInitializer implements CommandLineRunner {
             userRepository.save(petar);
         }
 
-        // User 3: Marko Marković
         if (!userRepository.existsByEmail("marko@raf.rs")) {
             User marko = new User();
             marko.setFirstName("Marko");

@@ -3,7 +3,6 @@ package com.raf.nwp.service;
 import com.raf.nwp.dto.AuthResponse;
 import com.raf.nwp.dto.LoginRequest;
 import com.raf.nwp.dto.RegisterRequest;
-import com.raf.nwp.model.Permission;
 import com.raf.nwp.model.User;
 import com.raf.nwp.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +35,11 @@ public class AuthService {
         user.setLastName(request.getLastName());
         user.setPassword(request.getPassword());
         user.setEmail(request.getEmail());
-        user.setPermissions(new HashSet<>(request.getPermissions()));
+        if (request.getPermissions() != null) {
+            user.setPermissions(new HashSet<>(request.getPermissions()));
+        } else {
+            user.setPermissions(new HashSet<>());
+        }
 
         user = userRepository.save(user);
 
