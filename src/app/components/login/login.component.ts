@@ -10,20 +10,38 @@ export class LoginComponent {
   email = '';
   password = '';
   error = '';
+  loading = false;
 
   constructor(private auth: AuthService, private router: Router) {}
 
   onSubmit() {
-    if (this.auth.login(this.email, this.password)) {
-      const user = this.auth.getUser();
-      if (!user?.permissions.length) {
-        this.router.navigate(['/without-permissions']);
-      } else {
-        this.router.navigate([this.getFirstAvailableRoute()]);
-      }
-    } else {
-      this.error = 'Neispravni podaci!';
+    if (!this.email || !this.password) {
+      this.error = 'Molimo unesite email i lozinku!';
+      return;
     }
+
+    this.loading = true;
+    this.error = '';
+
+    this.auth.login(this.email, this.password).subscribe({
+      next: (success) => {
+        this.loading = false;
+        if (success) {
+          const user = this.auth.getUser();
+          if (!user?.permissions.length) {
+            this.router.navigate(['/without-permissions']);
+          } else {
+            this.router.navigate([this.getFirstAvailableRoute()]);
+          }
+        } else {
+          this.error = 'Neispravni podaci!';
+        }
+      },
+      error: () => {
+        this.loading = false;
+        this.error = 'Greška pri prijavljivanju. Pokušajte ponovo.';
+      }
+    });
   }
 
   getFirstAvailableRoute(): string {

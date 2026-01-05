@@ -11,7 +11,10 @@
         <input [(ngModel)]="password" name="password" type="password" class="form-control" placeholder="Lozinka" required>
       </div>
 
-      <button class="btn btn-primary w-100">Prijavi se</button>
+      <button class="btn btn-primary w-100" [disabled]="loading">
+        <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        {{ loading ? 'Prijavljivanje...' : 'Prijavi se' }}
+      </button>
     </form>
 
     <div *ngIf="error" class="alert alert-danger text-center mt-3">

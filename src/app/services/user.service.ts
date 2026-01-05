@@ -11,9 +11,9 @@ export class UserService {
       email: 'jovan@raf.rs',
       password: '123',
       permissions: [
-        Permission.READ_USERS, 
-        Permission.CREATE_USERS, 
-        Permission.UPDATE_USERS, 
+        Permission.READ_USERS,
+        Permission.CREATE_USERS,
+        Permission.UPDATE_USERS,
         Permission.DELETE_USERS,
         Permission.SEARCH_MACHINES,
         Permission.START_MACHINE,
