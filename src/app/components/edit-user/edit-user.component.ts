@@ -42,31 +42,60 @@ export class EditUserComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.userId = +id;
-      const user = this.userService.getById(this.userId);
-      if (user) {
+      this.loadUser();
+    }
+  }
+
+  loadUser() {
+    this.userService.getById(this.userId).subscribe({
+      next: (user) => {
         this.firstName = user.firstName;
         this.lastName = user.lastName;
         this.email = user.email;
-        this.password = user.password;
+        this.password = ''; // Password se ne vraća iz backend-a
         this.permissions = [...user.permissions];
+      },
+      error: (error) => {
+        console.error('Greška pri učitavanju korisnika:', error);
+        alert('Greška pri učitavanju korisnika. Pokušajte ponovo.');
+        this.router.navigate(['/users']);
       }
-    }
+    });
   }
 
   updateUser() {
     if (!this.auth.hasPermission('update_users')) return;
 
-    const updatedUser: User = {
-      id: this.userId,
+    if (!this.firstName || !this.lastName || !this.email || this.permissions.length === 0) {
+      alert('Sva polja su obavezna i morate izabrati bar jednu dozvolu.');
+      return;
+    }
+
+    const updateRequest = {
       firstName: this.firstName,
       lastName: this.lastName,
       email: this.email,
-      password: this.password,
       permissions: this.permissions
     };
 
-    this.userService.update(this.userId, updatedUser);
-    this.router.navigate(['/users']);
+    // Ako je password unet, dodajemo ga u request
+    if (this.password && this.password.trim() !== '') {
+      (updateRequest as any).password = this.password;
+    }
+
+    this.userService.update(this.userId, updateRequest).subscribe({
+      next: () => {
+        this.router.navigate(['/users']);
+      },
+      error: (error) => {
+        console.error('Greška pri ažuriranju korisnika:', error);
+        if (error.error && error.error.message) {
+          alert('Greška: ' + error.error.message);
+        } else {
+          alert('Greška pri ažuriranju korisnika. Pokušajte ponovo.');
+        }
+      }
+    });
   }
 
   togglePermission(perm: string) {

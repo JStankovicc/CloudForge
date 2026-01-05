@@ -1,21 +1,53 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { map, catchError, tap } from 'rxjs/operators';
 import { User } from '../models';
-import { AuthApiService, JwtPayload } from './auth-api.service';
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  token: string;
+}
+
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  permissions: string[]; // Backend očekuje List<Permission>, šaljemo kao string[]
+}
+
+export interface AuthResponse {
+  token: string;
+}
+
+export interface JwtPayload {
+  firstName: string;
+  lastName: string;
+  userId: number;
+  permissions: string[];
+  email?: string;
+  exp?: number;
+  iat?: number;
+  sub?: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private currentUser?: User;
+  private apiUrl = 'http://localhost:8080/api';
 
-  constructor(private router: Router, private authApi: AuthApiService) {
+  constructor(private router: Router, private http: HttpClient) {
     const savedToken = localStorage.getItem('token');
     if (savedToken) {
       const user = this.decodeToken(savedToken);
       if (user && !this.isTokenExpired(savedToken)) {
         this.currentUser = user;
-        localStorage.setItem('user', JSON.stringify(user));
       } else {
         // Token je istekao ili nije validan
         this.clearAuth();
@@ -98,16 +130,18 @@ export class AuthService {
   }
 
   login(email: string, password: string): Observable<boolean> {
-    return this.authApi.login(email, password).pipe(
-      tap((response) => {
+    return this.http.post<LoginResponse>(`${this.apiUrl}/auth/login`, {
+      email,
+      password
+    }).pipe(
+      tap((response: LoginResponse) => {
         const user = this.decodeToken(response.token, email);
         if (user) {
           this.currentUser = user;
-          localStorage.setItem('user', JSON.stringify(user));
           localStorage.setItem('token', response.token);
         }
       }),
-      map((response) => {
+      map((response: LoginResponse) => {
         const user = this.decodeToken(response.token, email);
         return !!user;
       }),
@@ -117,19 +151,46 @@ export class AuthService {
     );
   }
 
+  register(request: RegisterRequest): Observable<AuthResponse> {
+    // Konvertujemo permissions iz lowercase (read_users) u uppercase (READ_USERS) za backend
+    const backendPermissions = request.permissions.map(p => p.toUpperCase());
+    
+    return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, {
+      firstName: request.firstName,
+      lastName: request.lastName,
+      email: request.email,
+      password: request.password,
+      permissions: backendPermissions
+    });
+  }
+
   logout() {
     this.clearAuth();
     window.location.href = '/login';
   }
 
   private clearAuth() {
-    localStorage.removeItem('user');
     localStorage.removeItem('token');
     this.currentUser = undefined;
   }
 
-  getUser() {
-    return this.currentUser;
+  getUser(): User | undefined {
+    // Ako imamo currentUser u memoriji, vrati ga
+    if (this.currentUser) {
+      return this.currentUser;
+    }
+    
+    // Inače dekoduj iz tokena
+    const token = this.getToken();
+    if (token && !this.isTokenExpired(token)) {
+      const user = this.decodeToken(token);
+      if (user) {
+        this.currentUser = user;
+        return user;
+      }
+    }
+    
+    return undefined;
   }
 
   getToken(): string | null {
@@ -137,10 +198,15 @@ export class AuthService {
   }
 
   hasPermission(perm: string) {
-    return this.currentUser?.permissions.includes(perm);
+    const user = this.getUser();
+    return user?.permissions.includes(perm) || false;
   }
 
   isLoggedIn() {
-    return !!this.currentUser && !!this.getToken();
+    const token = this.getToken();
+    if (!token || this.isTokenExpired(token)) {
+      return false;
+    }
+    return !!this.getUser();
   }
 }

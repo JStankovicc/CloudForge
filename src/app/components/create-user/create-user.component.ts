@@ -1,8 +1,6 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { UserService } from '../../services/user.service';
-import { User } from '../../models';
 
 @Component({
   selector: 'app-create-user',
@@ -30,7 +28,7 @@ export class CreateUserComponent {
     'admin_all_machines'
   ];
 
-  constructor(public auth: AuthService, private userService: UserService, private router: Router) {}
+  constructor(public auth: AuthService, private router: Router) {}
 
   togglePermission(perm: string) {
     const index = this.permissions.indexOf(perm);
@@ -48,8 +46,12 @@ export class CreateUserComponent {
   createUser() {
     if (!this.auth.hasPermission('create_users')) return;
 
-    const newUser: User = {
-      id: 0,
+    if (!this.firstName || !this.lastName || !this.email || !this.password || this.permissions.length === 0) {
+      alert('Sva polja su obavezna i morate izabrati bar jednu dozvolu.');
+      return;
+    }
+
+    const registerRequest = {
       firstName: this.firstName,
       lastName: this.lastName,
       email: this.email,
@@ -57,7 +59,19 @@ export class CreateUserComponent {
       permissions: this.permissions
     };
 
-    this.userService.add(newUser);
-    this.router.navigate(['/users']);
+    this.auth.register(registerRequest).subscribe({
+      next: (response) => {
+        // Uspešno kreiran korisnik
+        this.router.navigate(['/users']);
+      },
+      error: (error) => {
+        console.error('Greška pri kreiranju korisnika:', error);
+        if (error.error && error.error.message) {
+          alert('Greška: ' + error.error.message);
+        } else {
+          alert('Greška pri kreiranju korisnika. Pokušajte ponovo.');
+        }
+      }
+    });
   }
 }
