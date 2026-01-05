@@ -1,0 +1,15 @@
+package com.raf.nwp.model;
+
+public enum Permission {
+    READ_USERS,
+    CREATE_USERS,
+    UPDATE_USERS,
+    DELETE_USERS,
+    SEARCH_MACHINES,
+    START_MACHINE,
+    STOP_MACHINE,
+    RESTART_MACHINE,
+    CREATE_MACHINE,
+    DESTROY_MACHINE,
+    ADMIN_ALL_MACHINES
+}
