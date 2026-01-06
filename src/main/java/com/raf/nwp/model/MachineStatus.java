@@ -2,6 +2,9 @@ package com.raf.nwp.model;
 
 public enum MachineStatus {
     RUNNING,
-    STOPPED
+    STOPPED,
+    STARTING,
+    STOPPING,
+    RESTARTING
 }
 

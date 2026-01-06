@@ -42,6 +42,9 @@ public class MachineService {
     @Autowired
     private TaskScheduler taskScheduler;
 
+    @Autowired
+    private WebSocketService webSocketService;
+
     private final Set<Long> machinesInProgress = ConcurrentHashMap.newKeySet();
 
     public PageResponse<MachineResponse> getAllMachines(Integer page, Integer size) {
@@ -284,15 +287,25 @@ public class MachineService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Operacija na mašini je već u toku");
         }
 
-        try {
-            Random random = new Random();
-            int randomDelay = random.nextInt(6);
-            int totalDelay = 10 + randomDelay;
-            Thread.sleep(totalDelay * 1000L);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            machinesInProgress.remove(machineId);
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Operacija je prekinuta");
+        MachineStatus intermediateStatus;
+        MachineStatus finalStatus;
+
+        switch (operation) {
+            case START:
+                intermediateStatus = MachineStatus.STARTING;
+                finalStatus = MachineStatus.RUNNING;
+                break;
+            case STOP:
+                intermediateStatus = MachineStatus.STOPPING;
+                finalStatus = MachineStatus.STOPPED;
+                break;
+            case RESTART:
+                intermediateStatus = MachineStatus.RESTARTING;
+                finalStatus = MachineStatus.RUNNING;
+                break;
+            default:
+                machinesInProgress.remove(machineId);
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nepoznata operacija");
         }
 
         try {
@@ -300,43 +313,61 @@ public class MachineService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mašina sa ID " + machineId + " nije pronađena"));
 
             if (!machine.getActive()) {
+                machinesInProgress.remove(machineId);
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina je obrisana");
             }
 
             if (operation == MachineOperation.START && machine.getStatus() == MachineStatus.RUNNING) {
+                machinesInProgress.remove(machineId);
                 createErrorMessage(machineId, operation, "Mašina je već upaljena");
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina je već upaljena");
             }
 
             if (operation == MachineOperation.STOP && machine.getStatus() == MachineStatus.STOPPED) {
+                machinesInProgress.remove(machineId);
                 createErrorMessage(machineId, operation, "Mašina je već ugašena");
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina je već ugašena");
             }
 
             if (operation == MachineOperation.RESTART && machine.getStatus() == MachineStatus.STOPPED) {
+                machinesInProgress.remove(machineId);
                 createErrorMessage(machineId, operation, "Mašina mora biti upaljena da bi bila restartovana");
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina mora biti upaljena da bi bila restartovana");
             }
 
-            switch (operation) {
-                case START:
-                    machine.setStatus(MachineStatus.RUNNING);
-                    break;
-                case STOP:
-                    machine.setStatus(MachineStatus.STOPPED);
-                    break;
-                case RESTART:
-                    machine.setStatus(MachineStatus.STOPPED);
-                    machine.setStatus(MachineStatus.RUNNING);
-                    break;
-                default:
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nepoznata operacija");
-            }
+            machine.setStatus(intermediateStatus);
             machine = machineRepository.save(machine);
+            webSocketService.sendStatusUpdate(new MachineStatusUpdate(machineId, intermediateStatus));
+
+            Random random = new Random();
+            int randomDelay = random.nextInt(6);
+            int totalDelay = 10 + randomDelay;
+            Thread.sleep(totalDelay * 1000L);
+
+            machine = machineRepository.findById(machineId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mašina sa ID " + machineId + " nije pronađena"));
+
+            machine.setStatus(finalStatus);
+            machine = machineRepository.save(machine);
+            webSocketService.sendStatusUpdate(new MachineStatusUpdate(machineId, finalStatus));
+
             return mapToMachineResponse(machine);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            machinesInProgress.remove(machineId);
+            Machine machine = machineRepository.findById(machineId).orElse(null);
+            if (machine != null) {
+                MachineStatus previousStatus = (operation == MachineOperation.START) ? MachineStatus.STOPPED :
+                        (operation == MachineOperation.STOP) ? MachineStatus.RUNNING : MachineStatus.RUNNING;
+                machine.setStatus(previousStatus);
+                machineRepository.save(machine);
+                webSocketService.sendStatusUpdate(new MachineStatusUpdate(machineId, previousStatus));
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Operacija je prekinuta");
         } catch (ResponseStatusException e) {
             throw e;
         } catch (Exception e) {
+            machinesInProgress.remove(machineId);
             createErrorMessage(machineId, operation, "Greška pri izvršavanju operacije: " + e.getMessage());
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Greška pri izvršavanju operacije");
         } finally {
