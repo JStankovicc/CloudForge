@@ -1,5 +1,6 @@
 package com.raf.nwp.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.raf.nwp.model.MachineOperation;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -14,6 +15,8 @@ import java.time.LocalDateTime;
 public class MachineOperationRequest {
     @NotNull(message = "Operacija je obavezna")
     private MachineOperation operation;
+    
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime scheduledDate;
 }
 

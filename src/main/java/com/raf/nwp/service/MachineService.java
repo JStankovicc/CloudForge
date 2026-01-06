@@ -14,6 +14,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -21,6 +23,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import org.springframework.scheduling.support.CronTrigger;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -32,6 +35,9 @@ public class MachineService {
 
     @Autowired
     private ErrorMessageRepository errorMessageRepository;
+
+    @Autowired
+    private TaskScheduler taskScheduler;
 
     public PageResponse<MachineResponse> getAllMachines(Integer page, Integer size) {
         if (page == null || page < 0) {
@@ -158,47 +164,25 @@ public class MachineService {
         LocalDateTime scheduledDate = request.getScheduledDate();
 
         if (scheduledDate != null && scheduledDate.isAfter(LocalDateTime.now())) {
+            String cronExpression = String.format("0 %d %d %d %d *",
+                    scheduledDate.getMinute(),
+                    scheduledDate.getHour(),
+                    scheduledDate.getDayOfMonth(),
+                    scheduledDate.getMonthValue());
+
+            CronTrigger cronTrigger = new CronTrigger(cronExpression, java.time.ZoneId.of("Europe/Belgrade"));
+            
+            taskScheduler.schedule(() -> {
+                try {
+                    executeOperationDirectly(machineId, operation);
+                } catch (Exception e) {
+                }
+            }, cronTrigger);
+            
             return mapToMachineResponse(machine);
         }
 
-        if (operation == MachineOperation.START && machine.getStatus() == MachineStatus.RUNNING) {
-            createErrorMessage(machineId, operation, "Mašina je već upaljena");
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina je već upaljena");
-        }
-        
-        if (operation == MachineOperation.STOP && machine.getStatus() == MachineStatus.STOPPED) {
-            createErrorMessage(machineId, operation, "Mašina je već ugašena");
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina je već ugašena");
-        }
-        
-        if (operation == MachineOperation.RESTART && machine.getStatus() == MachineStatus.STOPPED) {
-            createErrorMessage(machineId, operation, "Mašina mora biti upaljena da bi bila restartovana");
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina mora biti upaljena da bi bila restartovana");
-        }
-
-        try {
-            switch (operation) {
-                case START:
-                    machine.setStatus(MachineStatus.RUNNING);
-                    break;
-                case STOP:
-                    machine.setStatus(MachineStatus.STOPPED);
-                    break;
-                case RESTART:
-                    machine.setStatus(MachineStatus.STOPPED);
-                    machine.setStatus(MachineStatus.RUNNING);
-                    break;
-                default:
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nepoznata operacija");
-            }
-            machine = machineRepository.save(machine);
-            return mapToMachineResponse(machine);
-        } catch (ResponseStatusException e) {
-            throw e;
-        } catch (Exception e) {
-            createErrorMessage(machineId, operation, "Greška pri izvršavanju operacije: " + e.getMessage());
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Greška pri izvršavanju operacije");
-        }
+        return executeOperationDirectly(machineId, operation);
     }
 
     @Transactional
@@ -282,6 +266,56 @@ public class MachineService {
         response.setOperation(errorMessage.getOperation());
         response.setMessage(errorMessage.getMessage());
         return response;
+    }
+
+    @Async
+    @Transactional
+    private MachineResponse executeOperationDirectly(Long machineId, MachineOperation operation) {
+        Machine machine = machineRepository.findById(machineId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mašina sa ID " + machineId + " nije pronađena"));
+
+        if (!machine.getActive()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina je obrisana");
+        }
+
+        if (operation == MachineOperation.START && machine.getStatus() == MachineStatus.RUNNING) {
+            createErrorMessage(machineId, operation, "Mašina je već upaljena");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina je već upaljena");
+        }
+
+        if (operation == MachineOperation.STOP && machine.getStatus() == MachineStatus.STOPPED) {
+            createErrorMessage(machineId, operation, "Mašina je već ugašena");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina je već ugašena");
+        }
+
+        if (operation == MachineOperation.RESTART && machine.getStatus() == MachineStatus.STOPPED) {
+            createErrorMessage(machineId, operation, "Mašina mora biti upaljena da bi bila restartovana");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mašina mora biti upaljena da bi bila restartovana");
+        }
+
+        try {
+            switch (operation) {
+                case START:
+                    machine.setStatus(MachineStatus.RUNNING);
+                    break;
+                case STOP:
+                    machine.setStatus(MachineStatus.STOPPED);
+                    break;
+                case RESTART:
+                    machine.setStatus(MachineStatus.STOPPED);
+                    machine.setStatus(MachineStatus.RUNNING);
+                    break;
+                default:
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nepoznata operacija");
+            }
+            machine = machineRepository.save(machine);
+            return mapToMachineResponse(machine);
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (Exception e) {
+            createErrorMessage(machineId, operation, "Greška pri izvršavanju operacije: " + e.getMessage());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Greška pri izvršavanju operacije");
+        }
     }
 }
 

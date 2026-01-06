@@ -69,6 +69,7 @@ public class MachineController {
         } else {
             request.setOperation(com.raf.nwp.model.MachineOperation.STOP);
         }
+
         MachineResponse machine = machineService.executeOperation(id, request);
         return ResponseEntity.ok(machine);
     }
