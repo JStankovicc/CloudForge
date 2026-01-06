@@ -35,7 +35,7 @@ public class UserService {
 
     @Transactional
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Korisnik sa ID " + id + " nije pronađen"));
 
         if (request.getFirstName() != null && !request.getFirstName().trim().isEmpty()) {
