@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { MachineService } from '../../services/machine.service';
 import { UserService } from '../../services/user.service';
+import { WebSocketService } from '../../services/websocket.service';
 import { Machine, MachineStatus, User } from '../../models';
 
 @Component({
@@ -9,7 +11,7 @@ import { Machine, MachineStatus, User } from '../../models';
   templateUrl: './machine-list.component.html',
   styleUrls: ['./machine-list.component.css']
 })
-export class MachineListComponent implements OnInit {
+export class MachineListComponent implements OnInit, OnDestroy {
   machines: Machine[] = [];
   users: User[] = [];
   usersMap: { [key: number]: User } = {};
@@ -37,17 +39,80 @@ export class MachineListComponent implements OnInit {
   scheduleTime = '';
   scheduleOperation: 'START' | 'STOP' | 'RESTART' = 'START';
 
+  private statusUpdateSubscription?: Subscription;
+  private previousMachineIds: Set<number> = new Set();
+
   constructor(
     public auth: AuthService,
     private machineService: MachineService,
-    private userService: UserService
+    private userService: UserService,
+    private webSocketService: WebSocketService
   ) {}
 
   ngOnInit() {
+    this.connectWebSocket();
     this.loadMachines();
     if (this.hasAllPermissions()) {
       this.loadUsers();
     }
+  }
+
+  ngOnDestroy() {
+    this.disconnectWebSocket();
+  }
+
+  private connectWebSocket() {
+    this.webSocketService.connect().then(() => {
+      console.log('[MachineList] WebSocket connected');
+      this.subscribeToStatusUpdates();
+    }).catch((error) => {
+      console.error('[MachineList] Failed to connect WebSocket:', error);
+    });
+  }
+
+  private disconnectWebSocket() {
+    if (this.statusUpdateSubscription) {
+      this.statusUpdateSubscription.unsubscribe();
+    }
+    const currentMachineIds = this.machines.map(m => m.id);
+    if (currentMachineIds.length > 0) {
+      this.webSocketService.unsubscribeFromMachines(currentMachineIds);
+    }
+    this.webSocketService.disconnect();
+    console.log('[MachineList] WebSocket disconnected');
+  }
+
+  private subscribeToStatusUpdates() {
+    this.statusUpdateSubscription = this.webSocketService.statusUpdates$.subscribe(
+      (update) => {
+        console.log('[MachineList] Status update received:', update);
+        const machine = this.machines.find(m => m.id === update.machineId);
+        if (machine) {
+          machine.status = update.status as MachineStatus;
+          console.log('[MachineList] Updated machine', update.machineId, 'status to', update.status);
+        }
+      }
+    );
+  }
+
+  private updateWebSocketSubscription() {
+    const currentMachineIds = new Set(this.machines.map(m => m.id));
+    const previousIds = this.previousMachineIds;
+
+    const toUnsubscribe = Array.from(previousIds).filter(id => !currentMachineIds.has(id));
+    const toSubscribe = Array.from(currentMachineIds).filter(id => !previousIds.has(id));
+
+    if (toUnsubscribe.length > 0) {
+      console.log('[MachineList] Unsubscribing from machines:', toUnsubscribe);
+      this.webSocketService.unsubscribeFromMachines(toUnsubscribe);
+    }
+
+    if (toSubscribe.length > 0) {
+      console.log('[MachineList] Subscribing to machines:', toSubscribe);
+      this.webSocketService.subscribeToMachines(toSubscribe);
+    }
+
+    this.previousMachineIds = new Set(currentMachineIds);
   }
 
   loadUsers() {
@@ -107,6 +172,10 @@ export class MachineListComponent implements OnInit {
         this.totalElements = pageResponse.totalElements;
         this.totalPages = pageResponse.totalPages;
         this.loading = false;
+        
+        if (this.webSocketService.isConnected()) {
+          this.updateWebSocketSubscription();
+        }
       },
       error: (error) => {
         console.error('Greška pri učitavanju mašina:', error);

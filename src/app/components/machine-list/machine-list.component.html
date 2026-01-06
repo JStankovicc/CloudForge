@@ -71,7 +71,10 @@
                 class="badge" 
                 [ngClass]="{
                   'bg-success': machine.status === MachineStatus.RUNNING,
-                  'bg-secondary': machine.status === MachineStatus.STOPPED
+                  'bg-secondary': machine.status === MachineStatus.STOPPED,
+                  'bg-info': machine.status === MachineStatus.STARTING,
+                  'bg-warning': machine.status === MachineStatus.STOPPING,
+                  'bg-primary': machine.status === MachineStatus.RESTARTING
                 }">
                 {{ machine.status | machineStatus }}
               </span>

@@ -24,7 +24,10 @@ export enum Permission {
 
 export enum MachineStatus {
   RUNNING = 'RUNNING',
-  STOPPED = 'STOPPED'
+  STOPPED = 'STOPPED',
+  STARTING = 'STARTING',
+  STOPPING = 'STOPPING',
+  RESTARTING = 'RESTARTING'
 }
 
 export interface Machine {

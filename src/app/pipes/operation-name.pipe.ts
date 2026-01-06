@@ -8,7 +8,10 @@ export class OperationNamePipe implements PipeTransform {
     const operationMap: { [key: string]: string } = {
       'START': 'Pokretanje',
       'STOP': 'Zaustavljanje',
-      'RESTART': 'Restartovanje'
+      'RESTART': 'Restartovanje',
+      'STARTING': 'Paljenje...',
+      'STOPPING': 'Gašenje...',
+      'RESTARTING': 'Restartovanje...'
     };
     return operationMap[operation] || operation;
   }
