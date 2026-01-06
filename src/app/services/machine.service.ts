@@ -132,14 +132,22 @@ export class MachineService {
     );
   }
 
+  private formatScheduledDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  }
+
   start(id: number, scheduledDate?: Date): Observable<Machine> {
-    let request: MachineOperationRequest | null = null;
+    const request: MachineOperationRequest = {
+      operation: 'START'
+    };
     
     if (scheduledDate) {
-      request = {
-        operation: 'START',
-        scheduledDate: scheduledDate.toISOString()
-      };
+      request.scheduledDate = this.formatScheduledDate(scheduledDate);
     }
 
     return this.http.post<MachineResponse>(`${this.apiUrl}/machines/${id}/start`, request, {
@@ -150,13 +158,12 @@ export class MachineService {
   }
 
   stop(id: number, scheduledDate?: Date): Observable<Machine> {
-    let request: MachineOperationRequest | null = null;
+    const request: MachineOperationRequest = {
+      operation: 'STOP'
+    };
     
     if (scheduledDate) {
-      request = {
-        operation: 'STOP',
-        scheduledDate: scheduledDate.toISOString()
-      };
+      request.scheduledDate = this.formatScheduledDate(scheduledDate);
     }
 
     return this.http.post<MachineResponse>(`${this.apiUrl}/machines/${id}/stop`, request, {
@@ -167,13 +174,12 @@ export class MachineService {
   }
 
   restart(id: number, scheduledDate?: Date): Observable<Machine> {
-    let request: MachineOperationRequest | null = null;
+    const request: MachineOperationRequest = {
+      operation: 'RESTART'
+    };
     
     if (scheduledDate) {
-      request = {
-        operation: 'RESTART',
-        scheduledDate: scheduledDate.toISOString()
-      };
+      request.scheduledDate = this.formatScheduledDate(scheduledDate);
     }
 
     return this.http.post<MachineResponse>(`${this.apiUrl}/machines/${id}/restart`, request, {
