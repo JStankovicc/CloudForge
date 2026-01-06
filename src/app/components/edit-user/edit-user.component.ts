@@ -52,7 +52,7 @@ export class EditUserComponent implements OnInit {
         this.firstName = user.firstName;
         this.lastName = user.lastName;
         this.email = user.email;
-        this.password = ''; // Password se ne vraća iz backend-a
+        this.password = '';
         this.permissions = [...user.permissions];
       },
       error: (error) => {
@@ -78,7 +78,6 @@ export class EditUserComponent implements OnInit {
       permissions: this.permissions
     };
 
-    // Ako je password unet, dodajemo ga u request
     if (this.password && this.password.trim() !== '') {
       (updateRequest as any).password = this.password;
     }

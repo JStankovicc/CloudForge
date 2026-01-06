@@ -25,20 +25,23 @@ export class CreateMachineComponent {
       return;
     }
 
-    const user = this.auth.getUser();
-    if (!user) return;
-
-    const newMachine: Machine = {
-      id: 0,
-      name: this.name,
-      status: MachineStatus.STOPPED,
-      createdBy: user.id,
-      active: true,
-      createdAt: new Date()
+    const createRequest = {
+      name: this.name.trim()
     };
 
-    this.machineService.add(newMachine);
-    this.router.navigate(['/machines']);
+    this.machineService.create(createRequest).subscribe({
+      next: () => {
+        this.router.navigate(['/machines']);
+      },
+      error: (error) => {
+        console.error('Greška pri kreiranju mašine:', error);
+        if (error.error && error.error.message) {
+          alert('Greška: ' + error.error.message);
+        } else {
+          alert('Greška pri kreiranju mašine. Pokušajte ponovo.');
+        }
+      }
+    });
   }
 }
 

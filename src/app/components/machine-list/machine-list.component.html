@@ -58,11 +58,12 @@
             <th>Naziv</th>
             <th>Stanje</th>
             <th>Datum kreiranja</th>
+            <th *ngIf="auth.hasPermission('admin_all_machines')">Kreirao</th>
             <th class="text-center">Akcije</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let machine of filteredMachines">
+          <tr *ngFor="let machine of machines">
             <td>{{ machine.id }}</td>
             <td>{{ machine.name }}</td>
             <td>
@@ -78,6 +79,9 @@
             <td>
               <div>{{ machine.createdAt | date:'dd.MM.yyyy' }}</div>
               <small class="text-muted">{{ machine.createdAt | relativeDate }}</small>
+            </td>
+            <td *ngIf="auth.hasPermission('admin_all_machines')">
+              {{ getUserById(machine.createdBy) | userFullName }}
             </td>
             <td class="text-center">
               <div class="btn-group btn-group-sm" role="group">
@@ -121,12 +125,73 @@
               </div>
             </td>
           </tr>
-          <tr *ngIf="filteredMachines.length === 0">
-            <td colspan="5" class="text-center text-muted">Nema mašina za prikaz</td>
+          <tr *ngIf="machines.length === 0 && !loading">
+            <td [attr.colspan]="auth.hasPermission('admin_all_machines') ? 6 : 5" class="text-center text-muted">Nema mašina za prikaz</td>
+          </tr>
+          <tr *ngIf="loading">
+            <td [attr.colspan]="auth.hasPermission('admin_all_machines') ? 6 : 5" class="text-center text-muted">
+              <div class="spinner-border spinner-border-sm" role="status">
+                <span class="visually-hidden">Učitavanje...</span>
+              </div>
+              Učitavanje mašina...
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
+
+  <div *ngIf="totalPages > 0" class="d-flex justify-content-between align-items-center mt-4">
+    <div class="d-flex align-items-center">
+      <span class="me-2">Prikaži:</span>
+      <select class="form-select form-select-sm" style="width: auto;" [ngModel]="pageSize" (ngModelChange)="changePageSize($event)">
+        <option [value]="5">5</option>
+        <option [value]="10">10</option>
+        <option [value]="20">20</option>
+        <option [value]="50">50</option>
+      </select>
+      <span class="ms-2 text-muted">
+        Prikazano {{ getStartIndex() }}-{{ getEndIndex() }} od {{ totalElements }} mašina
+      </span>
+    </div>
+    
+    <nav>
+      <ul class="pagination mb-0">
+        <li class="page-item" [class.disabled]="currentPage === 0">
+          <a class="page-link" href="#" (click)="previousPage(); $event.preventDefault()" [attr.aria-disabled]="currentPage === 0">
+            Prethodna
+          </a>
+        </li>
+        
+        <li *ngIf="getPageNumbers().length > 0 && getPageNumbers()[0] > 0" class="page-item">
+          <a class="page-link" href="#" (click)="goToPage(0); $event.preventDefault()">1</a>
+        </li>
+        <li *ngIf="getPageNumbers().length > 0 && getPageNumbers()[0] > 1" class="page-item disabled">
+          <span class="page-link">...</span>
+        </li>
+        
+        <li *ngFor="let page of getPageNumbers()" class="page-item" [class.active]="page === currentPage">
+          <a class="page-link" href="#" (click)="goToPage(page); $event.preventDefault()">{{ page + 1 }}</a>
+        </li>
+        
+        <li *ngIf="getPageNumbers().length > 0 && getPageNumbers()[getPageNumbers().length - 1] < totalPages - 2" class="page-item disabled">
+          <span class="page-link">...</span>
+        </li>
+        <li *ngIf="getPageNumbers().length > 0 && getPageNumbers()[getPageNumbers().length - 1] < totalPages - 1" class="page-item">
+          <a class="page-link" href="#" (click)="goToPage(totalPages - 1); $event.preventDefault()">{{ totalPages }}</a>
+        </li>
+        
+        <li class="page-item" [class.disabled]="currentPage >= totalPages - 1">
+          <a class="page-link" href="#" (click)="nextPage(); $event.preventDefault()" [attr.aria-disabled]="currentPage >= totalPages - 1">
+            Sledeća
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger mt-3" role="alert">
+    {{ error }}
+  </div>
 </div>
 
 <div class="modal-backdrop" *ngIf="showScheduleForm" (click)="closeScheduleForm()"></div>

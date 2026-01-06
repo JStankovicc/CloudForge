@@ -47,7 +47,6 @@ export class UserListComponent implements OnInit {
       
       this.userService.delete(id).subscribe({
         next: () => {
-          // Uspešno obrisan korisnik, ponovo učitaj listu
           this.loadUsers();
         },
         error: (error) => {

@@ -19,7 +19,7 @@ export interface RegisterRequest {
   lastName: string;
   email: string;
   password: string;
-  permissions: string[]; // Backend očekuje List<Permission>, šaljemo kao string[]
+  permissions: string[];
 }
 
 export interface AuthResponse {
@@ -49,7 +49,6 @@ export class AuthService {
       if (user && !this.isTokenExpired(savedToken)) {
         this.currentUser = user;
       } else {
-        // Token je istekao ili nije validan
         this.clearAuth();
       }
     }
@@ -60,7 +59,6 @@ export class AuthService {
       const payload = this.getPayloadFromToken(token);
       if (!payload) return null;
 
-      // Konvertujemo permissions iz tokena (UPDATE_USERS) u format aplikacije (update_users)
       let permissions: string[] = [];
       if (payload.permissions) {
         if (Array.isArray(payload.permissions)) {
@@ -81,8 +79,8 @@ export class AuthService {
         id: payload.userId,
         firstName: payload.firstName,
         lastName: payload.lastName,
-        email: payload.email || email || '', // Email iz tokena ili prosleđeni email
-        password: '', // Password se ne čuva
+        email: payload.email || email || '',
+        password: '',
         permissions: permissions
       };
     } catch (error) {
@@ -92,8 +90,6 @@ export class AuthService {
   }
 
   private convertPermissionFormat(permission: string): string {
-    // Konvertujemo "UPDATE_USERS" u "update_users"
-    // Jednostavno konvertujemo u lowercase
     return permission.toLowerCase();
   }
 
@@ -152,7 +148,6 @@ export class AuthService {
   }
 
   register(request: RegisterRequest): Observable<AuthResponse> {
-    // Konvertujemo permissions iz lowercase (read_users) u uppercase (READ_USERS) za backend
     const backendPermissions = request.permissions.map(p => p.toUpperCase());
     
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, {
@@ -175,12 +170,10 @@ export class AuthService {
   }
 
   getUser(): User | undefined {
-    // Ako imamo currentUser u memoriji, vrati ga
     if (this.currentUser) {
       return this.currentUser;
     }
     
-    // Inače dekoduj iz tokena
     const token = this.getToken();
     if (token && !this.isTokenExpired(token)) {
       const user = this.decodeToken(token);

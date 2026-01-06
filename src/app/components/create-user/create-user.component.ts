@@ -61,7 +61,6 @@ export class CreateUserComponent {
 
     this.auth.register(registerRequest).subscribe({
       next: (response) => {
-        // Uspešno kreiran korisnik
         this.router.navigate(['/users']);
       },
       error: (error) => {
