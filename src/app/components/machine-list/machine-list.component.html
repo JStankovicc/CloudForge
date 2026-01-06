@@ -146,8 +146,7 @@
       <select class="form-select form-select-sm" style="width: auto;" [ngModel]="pageSize" (ngModelChange)="changePageSize($event)">
         <option [value]="5">5</option>
         <option [value]="10">10</option>
-        <option [value]="20">20</option>
-        <option [value]="50">50</option>
+        <option [value]="15">15</option>
       </select>
       <span class="ms-2 text-muted">
         Prikazano {{ getStartIndex() }}-{{ getEndIndex() }} od {{ totalElements }} mašina

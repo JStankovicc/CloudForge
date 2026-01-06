@@ -43,13 +43,9 @@ export class ErrorMessagesComponent implements OnInit {
       searchRequest.createdBy = user.id;
     }
 
-    this.machineService.getAll(0, 1000).subscribe({
+    this.machineService.search(searchRequest).subscribe({
       next: (pageResponse) => {
-        let machines = pageResponse.content;
-        if (!this.hasAllPermissions()) {
-          machines = machines.filter(m => m.createdBy === user.id);
-        }
-        this.machines = machines;
+        this.machines = pageResponse.content;
         this.loadErrors();
       },
       error: (error) => {
