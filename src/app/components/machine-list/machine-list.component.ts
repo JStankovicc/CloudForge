@@ -22,7 +22,11 @@ export class MachineListComponent implements OnInit, OnDestroy {
   dateTo = '';
   
   MachineStatus = MachineStatus;
-  availableStatuses = Object.values(MachineStatus);
+  availableStatuses = Object.values(MachineStatus).filter(
+    status => status !== MachineStatus.STARTING && 
+              status !== MachineStatus.STOPPING && 
+              status !== MachineStatus.RESTARTING
+  );
   
   operationInProgress: { [key: number]: boolean } = {};
   loading = false;
