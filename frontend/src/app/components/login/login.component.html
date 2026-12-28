@@ -1,24 +1,46 @@
-<div class="d-flex justify-content-center align-items-center vh-100 bg-light">
-  <div class="card shadow-lg p-4" style="width: 350px;">
-    <h4 class="text-center mb-4 text-primary">Prijavi se</h4>
+<div class="login-wrapper">
+  <div class="card shadow-sm p-4 login-card">
+    <div class="text-center mb-4">
+      <h3 class="fw-bold mb-1">Cloud<span class="text-primary">Forge</span></h3>
+      <p class="text-muted small mb-0">Cloud Virtual Machine Management Simulator</p>
+    </div>
 
     <form (ngSubmit)="onSubmit()">
       <div class="mb-3">
-        <input [(ngModel)]="email" name="email" type="email" class="form-control" placeholder="Email adresa" required>
+        <label class="form-label small fw-semibold">Email Address</label>
+        <input [(ngModel)]="email" name="email" type="email" class="form-control" placeholder="name@cloudforge.dev" required>
       </div>
 
       <div class="mb-3">
-        <input [(ngModel)]="password" name="password" type="password" class="form-control" placeholder="Lozinka" required>
+        <label class="form-label small fw-semibold">Password</label>
+        <input [(ngModel)]="password" name="password" type="password" class="form-control" placeholder="Enter your password" required>
       </div>
 
       <button class="btn btn-primary w-100" [disabled]="loading">
         <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-        {{ loading ? 'Prijavljivanje...' : 'Prijavi se' }}
+        {{ loading ? 'Signing in...' : 'Sign In' }}
       </button>
     </form>
 
-    <div *ngIf="error" class="alert alert-danger text-center mt-3">
+    <div *ngIf="error" class="alert alert-danger text-center mt-3 mb-0 py-2 small">
       {{ error }}
+    </div>
+
+    <hr class="my-4">
+
+    <div>
+      <p class="text-muted small fw-semibold mb-2">Demo Accounts</p>
+      <div class="d-grid gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm demo-btn" (click)="fillDemo('admin@cloudforge.dev', 'admin123')">
+          <strong>Admin</strong> — admin&#64;cloudforge.dev (full access)
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm demo-btn" (click)="fillDemo('operator@cloudforge.dev', 'operator123')">
+          <strong>Operator</strong> — operator&#64;cloudforge.dev (own machines)
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm demo-btn" (click)="fillDemo('viewer@cloudforge.dev', 'viewer123')">
+          <strong>No Permissions</strong> — viewer&#64;cloudforge.dev (access test)
+        </button>
+      </div>
     </div>
   </div>
 </div>

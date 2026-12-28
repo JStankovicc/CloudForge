@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Machine, MachineStatus, ErrorMessage } from '../models';
-import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 export interface MachineResponse {
   id: number;
@@ -45,15 +45,16 @@ export interface ErrorMessageResponse {
   id: number;
   date: string;
   machineId: number;
+  machineName?: string;
   operation: 'START' | 'STOP' | 'RESTART';
   message: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class MachineService {
-  private apiUrl = 'http://localhost:8080/api';
+  private apiUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient, private authService: AuthService) {}
+  constructor(private http: HttpClient) {}
 
   private getHeaders(): HttpHeaders {
     return new HttpHeaders({
@@ -77,6 +78,7 @@ export class MachineService {
       id: response.id,
       date: new Date(response.date),
       machineId: response.machineId,
+      machineName: response.machineName,
       operation: response.operation,
       message: response.message
     };
@@ -85,14 +87,14 @@ export class MachineService {
   getAll(page?: number, size?: number): Observable<PageResponse<Machine>> {
     let url = `${this.apiUrl}/machines`;
     const params: string[] = [];
-    
+
     if (page !== undefined) {
       params.push(`page=${page}`);
     }
     if (size !== undefined) {
       params.push(`size=${size}`);
     }
-    
+
     if (params.length > 0) {
       url += '?' + params.join('&');
     }
@@ -142,10 +144,7 @@ export class MachineService {
   }
 
   start(id: number, scheduledDate?: Date): Observable<Machine> {
-    const request: MachineOperationRequest = {
-      operation: 'START'
-    };
-    
+    const request: MachineOperationRequest = { operation: 'START' };
     if (scheduledDate) {
       request.scheduledDate = this.formatScheduledDate(scheduledDate);
     }
@@ -158,10 +157,7 @@ export class MachineService {
   }
 
   stop(id: number, scheduledDate?: Date): Observable<Machine> {
-    const request: MachineOperationRequest = {
-      operation: 'STOP'
-    };
-    
+    const request: MachineOperationRequest = { operation: 'STOP' };
     if (scheduledDate) {
       request.scheduledDate = this.formatScheduledDate(scheduledDate);
     }
@@ -174,10 +170,7 @@ export class MachineService {
   }
 
   restart(id: number, scheduledDate?: Date): Observable<Machine> {
-    const request: MachineOperationRequest = {
-      operation: 'RESTART'
-    };
-    
+    const request: MachineOperationRequest = { operation: 'RESTART' };
     if (scheduledDate) {
       request.scheduledDate = this.formatScheduledDate(scheduledDate);
     }
@@ -195,23 +188,23 @@ export class MachineService {
     });
   }
 
+  getAllErrorMessages(): Observable<ErrorMessage[]> {
+    return this.http.get<ErrorMessageResponse[]>(`${this.apiUrl}/machines/errors`, {
+      headers: this.getHeaders()
+    }).pipe(
+      map((responses: ErrorMessageResponse[]) =>
+        responses.map(response => this.mapErrorMessageResponseToErrorMessage(response))
+      )
+    );
+  }
+
   getErrorMessages(machineId: number): Observable<ErrorMessage[]> {
     return this.http.get<ErrorMessageResponse[]>(`${this.apiUrl}/machines/${machineId}/errors`, {
       headers: this.getHeaders()
     }).pipe(
-      map((responses: ErrorMessageResponse[]) => {
-        return responses.map(response => this.mapErrorMessageResponseToErrorMessage(response));
-      })
+      map((responses: ErrorMessageResponse[]) =>
+        responses.map(response => this.mapErrorMessageResponseToErrorMessage(response))
+      )
     );
-  }
-
-  getById(id: number): Machine | undefined {
-    console.warn('getById() je deprecated, koristite getAll() ili search() sa Observable');
-    return undefined;
-  }
-
-  getByUserId(userId: number): Machine[] {
-    console.warn('getByUserId() je deprecated, koristite search() sa Observable');
-    return [];
   }
 }

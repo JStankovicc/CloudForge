@@ -6,19 +6,18 @@ import { Pipe, PipeTransform } from '@angular/core';
 export class PermissionNamePipe implements PipeTransform {
   transform(permission: string): string {
     const permissionMap: { [key: string]: string } = {
-      'read_users': 'Čitanje korisnika',
-      'create_users': 'Kreiranje korisnika',
-      'update_users': 'Ažuriranje korisnika',
-      'delete_users': 'Brisanje korisnika',
-      'search_machines': 'Pretraga mašina',
-      'start_machine': 'Pokretanje mašine',
-      'stop_machine': 'Zaustavljanje mašine',
-      'restart_machine': 'Restartovanje mašine',
-      'create_machine': 'Kreiranje mašine',
-      'destroy_machine': 'Uništavanje mašine',
-      'admin_all_machines': 'Admin svih mašina'
+      'read_users': 'Read Users',
+      'create_users': 'Create Users',
+      'update_users': 'Update Users',
+      'delete_users': 'Delete Users',
+      'search_machines': 'Search Machines',
+      'start_machine': 'Start Machine',
+      'stop_machine': 'Stop Machine',
+      'restart_machine': 'Restart Machine',
+      'create_machine': 'Create Machine',
+      'destroy_machine': 'Destroy Machine',
+      'admin_all_machines': 'Admin All Machines'
     };
     return permissionMap[permission] || permission;
   }
 }
-

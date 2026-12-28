@@ -1,6 +1,6 @@
 {
-  "name": "nwp-jovan-stankovic",
-  "version": "0.0.0",
+  "name": "cloudforge-frontend",
+  "version": "1.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

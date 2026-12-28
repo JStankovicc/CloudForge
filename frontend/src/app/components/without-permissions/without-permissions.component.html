@@ -1,6 +1,9 @@
-<div class="container mt-5 text-center">
-  <div class="alert alert-danger shadow-sm p-4">
-    <h4>Nemate nijednu dozvolu</h4>
-    <button class="btn btn-outline-primary mt-3" (click)="logout()">Nazad na login</button>
+<div class="container mt-5 text-center" style="max-width: 540px;">
+  <div class="alert alert-warning shadow-sm p-5">
+    <h4 class="fw-bold">No Permissions Assigned</h4>
+    <p class="text-muted mt-2">
+      Your account is active, but no permissions have been assigned to it yet. Contact an administrator to request access.
+    </p>
+    <button class="btn btn-outline-primary mt-3" (click)="logout()">Back to Sign In</button>
   </div>
 </div>

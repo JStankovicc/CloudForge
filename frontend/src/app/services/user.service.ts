@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { map } from 'rxjs/operators';
 import { User } from '../models';
-import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 export interface UserListItemResponse {
   id: number;
@@ -30,9 +30,9 @@ export interface UpdateUserRequest {
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
-  private apiUrl = 'http://localhost:8080/api';
+  private apiUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient, private authService: AuthService) {}
+  constructor(private http: HttpClient) {}
 
   private getHeaders(): HttpHeaders {
     return new HttpHeaders({
@@ -52,17 +52,17 @@ export class UserService {
   }
 
   private mapUserResponseToUser(response: UserResponse): User {
-    const permissions = response.permissions 
+    const permissions = response.permissions
       ? response.permissions.map(p => p.toLowerCase())
       : [];
-    
+
     return {
       id: response.id,
       firstName: response.firstName,
       lastName: response.lastName,
       email: response.email,
       password: '',
-      permissions: permissions
+      permissions
     };
   }
 
@@ -70,9 +70,9 @@ export class UserService {
     return this.http.get<UserListItemResponse[]>(`${this.apiUrl}/users`, {
       headers: this.getHeaders()
     }).pipe(
-      map((responses: UserListItemResponse[]) => {
-        return responses.map(response => this.mapUserListItemToUser(response));
-      })
+      map((responses: UserListItemResponse[]) =>
+        responses.map(response => this.mapUserListItemToUser(response))
+      )
     );
   }
 
@@ -80,25 +80,14 @@ export class UserService {
     return this.http.get<UserResponse>(`${this.apiUrl}/users/${id}`, {
       headers: this.getHeaders()
     }).pipe(
-      map((response: UserResponse) => this.mapUserResponseToUser(response)),
-      catchError(() => {
-        return this.getAll().pipe(
-          map((users: User[]) => {
-            const user = users.find(u => u.id === id);
-            if (!user) {
-              throw new Error(`Korisnik sa ID ${id} nije pronađen`);
-            }
-            return user;
-          })
-        );
-      })
+      map((response: UserResponse) => this.mapUserResponseToUser(response))
     );
   }
 
   update(id: number, request: UpdateUserRequest): Observable<User> {
     const backendPermissions = request.permissions.map(p => p.toUpperCase());
-    
-    const updateRequest = {
+
+    const updateRequest: any = {
       firstName: request.firstName,
       lastName: request.lastName,
       email: request.email,
@@ -106,7 +95,7 @@ export class UserService {
     };
 
     if (request.password) {
-      (updateRequest as any).password = request.password;
+      updateRequest.password = request.password;
     }
 
     return this.http.put<UserResponse>(`${this.apiUrl}/users/${id}`, updateRequest, {

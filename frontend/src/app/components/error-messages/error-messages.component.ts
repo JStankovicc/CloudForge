@@ -1,8 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { forkJoin } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { MachineService } from '../../services/machine.service';
-import { ErrorMessage, Machine } from '../../models';
+import { ErrorMessage } from '../../models';
 
 @Component({
   selector: 'app-error-messages',
@@ -11,7 +10,6 @@ import { ErrorMessage, Machine } from '../../models';
 })
 export class ErrorMessagesComponent implements OnInit {
   errorMessages: ErrorMessage[] = [];
-  machines: Machine[] = [];
   loading = false;
   error: string | null = null;
 
@@ -20,79 +18,23 @@ export class ErrorMessagesComponent implements OnInit {
     private machineService: MachineService
   ) {}
 
-  ngOnInit() {
-    this.loadMachines();
+  ngOnInit(): void {
+    this.loadErrors();
   }
 
-  loadMachines() {
+  loadErrors(): void {
     this.loading = true;
     this.error = null;
-    
-    const user = this.auth.getUser();
-    if (!user) {
-      this.loading = false;
-      return;
-    }
 
-    const searchRequest: any = {
-      page: 0,
-      size: 1000
-    };
-
-    if (!this.hasAllPermissions()) {
-      searchRequest.createdBy = user.id;
-    }
-
-    this.machineService.search(searchRequest).subscribe({
-      next: (pageResponse) => {
-        this.machines = pageResponse.content;
-        this.loadErrors();
-      },
-      error: (error) => {
-        console.error('Greška pri učitavanju mašina:', error);
-        this.error = 'Greška pri učitavanju mašina.';
-        this.loading = false;
-        if (error.error && error.error.message) {
-          this.error = error.error.message;
-        }
-      }
-    });
-  }
-
-  loadErrors() {
-    if (this.machines.length === 0) {
-      this.loading = false;
-      this.errorMessages = [];
-      return;
-    }
-
-    const errorObservables = this.machines.map(machine => 
-      this.machineService.getErrorMessages(machine.id)
-    );
-
-    forkJoin(errorObservables).subscribe({
-      next: (errorArrays) => {
-        this.errorMessages = errorArrays.flat();
+    this.machineService.getAllErrorMessages().subscribe({
+      next: (errors) => {
+        this.errorMessages = errors;
         this.loading = false;
       },
-      error: (error) => {
-        console.error('Greška pri učitavanju grešaka:', error);
-        this.error = 'Greška pri učitavanju grešaka.';
+      error: (err) => {
+        this.error = err.error?.message || 'Failed to load error logs.';
         this.loading = false;
-        if (error.error && error.error.message) {
-          this.error = error.error.message;
-        }
       }
     });
-  }
-
-  hasAllPermissions(): boolean {
-    return this.auth.hasPermission('admin_all_machines') || false;
-  }
-
-  getMachineName(machineId: number): string {
-    const machine = this.machines.find(m => m.id === machineId);
-    return machine ? machine.name : `Mašina #${machineId}`;
   }
 }
-

@@ -1,35 +1,47 @@
-<div class="container mt-5">
-  <h3 class="text-danger mb-4">Greške operacija</h3>
+<div class="container mt-4">
+  <div class="mb-4">
+    <h3 class="fw-bold mb-0">Operation Error Logs</h3>
+    <p class="text-muted small mb-0">Audit history of failed immediate and scheduled machine operations.</p>
+  </div>
 
-  <div class="table-responsive">
-    <table class="table table-hover table-bordered shadow-sm">
-      <thead class="table-danger">
+  <div *ngIf="error" class="alert alert-danger py-2">{{ error }}</div>
+
+  <div class="table-responsive shadow-sm rounded">
+    <table class="table table-hover table-bordered align-middle mb-0">
+      <thead class="table-light">
         <tr>
           <th>ID</th>
-          <th>Datum i vreme</th>
-          <th>Mašina</th>
-          <th>Operacija</th>
-          <th>Poruka</th>
+          <th>Timestamp</th>
+          <th>Machine</th>
+          <th>Operation</th>
+          <th>Message</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let error of errorMessages">
-          <td>{{ error.id }}</td>
-          <td>
-            <div>{{ error.date | date:'dd.MM.yyyy HH:mm' }}</div>
-            <small class="text-muted">{{ error.date | relativeDate }}</small>
+        <tr *ngIf="loading">
+          <td colspan="5" class="text-center text-muted py-4">
+            <div class="spinner-border spinner-border-sm me-2" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            Loading error logs...
           </td>
-          <td>{{ getMachineName(error.machineId) }}</td>
-          <td>
-            <span class="badge bg-warning text-dark">{{ error.operation | operationName }}</span>
-          </td>
-          <td>{{ error.message }}</td>
         </tr>
-        <tr *ngIf="errorMessages.length === 0">
-          <td colspan="5" class="text-center text-muted">Nema grešaka</td>
+        <tr *ngFor="let item of errorMessages">
+          <td class="text-muted">#{{ item.id }}</td>
+          <td>
+            <div>{{ item.date | date:'yyyy-MM-dd HH:mm' }}</div>
+            <small class="text-muted">{{ item.date | relativeDate }}</small>
+          </td>
+          <td class="fw-semibold">{{ item.machineName || ('Machine #' + item.machineId) }}</td>
+          <td>
+            <span class="badge bg-warning text-dark">{{ item.operation | operationName }}</span>
+          </td>
+          <td>{{ item.message }}</td>
+        </tr>
+        <tr *ngIf="!loading && errorMessages.length === 0">
+          <td colspan="5" class="text-center text-muted py-4">No error logs recorded.</td>
         </tr>
       </tbody>
     </table>
   </div>
 </div>
-

@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { map, catchError, tap } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
 import { User } from '../models';
+import { environment } from '../../environments/environment';
 
 export interface LoginRequest {
   email: string;
@@ -40,7 +41,7 @@ export interface JwtPayload {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private currentUser?: User;
-  private apiUrl = 'http://localhost:8080/api';
+  private apiUrl = environment.apiUrl;
 
   constructor(private router: Router, private http: HttpClient) {
     const savedToken = localStorage.getItem('token');
@@ -66,8 +67,8 @@ export class AuthService {
         } else if (typeof payload.permissions === 'string') {
           try {
             const parsed = JSON.parse(payload.permissions);
-            permissions = Array.isArray(parsed) 
-              ? parsed.map(p => this.convertPermissionFormat(String(p))) 
+            permissions = Array.isArray(parsed)
+              ? parsed.map(p => this.convertPermissionFormat(String(p)))
               : [this.convertPermissionFormat(String(payload.permissions))];
           } catch {
             permissions = [this.convertPermissionFormat(String(payload.permissions))];
@@ -81,10 +82,10 @@ export class AuthService {
         lastName: payload.lastName,
         email: payload.email || email || '',
         password: '',
-        permissions: permissions
+        permissions
       };
     } catch (error) {
-      console.error('Greška pri dekodovanju tokena:', error);
+      console.error('Failed to decode JWT token:', error);
       return null;
     }
   }
@@ -108,7 +109,7 @@ export class AuthService {
 
       return JSON.parse(jsonPayload);
     } catch (error) {
-      console.error('Greška pri parsiranju tokena:', error);
+      console.error('Failed to parse JWT payload:', error);
       return null;
     }
   }
@@ -120,7 +121,7 @@ export class AuthService {
 
       const expirationDate = new Date(payload.exp * 1000);
       return expirationDate < new Date();
-    } catch (error) {
+    } catch {
       return true;
     }
   }
@@ -137,19 +138,13 @@ export class AuthService {
           localStorage.setItem('token', response.token);
         }
       }),
-      map((response: LoginResponse) => {
-        const user = this.decodeToken(response.token, email);
-        return !!user;
-      }),
-      catchError(() => {
-        return of(false);
-      })
+      map((response: LoginResponse) => !!this.decodeToken(response.token, email))
     );
   }
 
   register(request: RegisterRequest): Observable<AuthResponse> {
     const backendPermissions = request.permissions.map(p => p.toUpperCase());
-    
+
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, {
       firstName: request.firstName,
       lastName: request.lastName,
@@ -159,12 +154,12 @@ export class AuthService {
     });
   }
 
-  logout() {
+  logout(): void {
     this.clearAuth();
-    window.location.href = '/login';
+    this.router.navigate(['/login']);
   }
 
-  private clearAuth() {
+  private clearAuth(): void {
     localStorage.removeItem('token');
     this.currentUser = undefined;
   }
@@ -173,7 +168,7 @@ export class AuthService {
     if (this.currentUser) {
       return this.currentUser;
     }
-    
+
     const token = this.getToken();
     if (token && !this.isTokenExpired(token)) {
       const user = this.decodeToken(token);
@@ -182,7 +177,7 @@ export class AuthService {
         return user;
       }
     }
-    
+
     return undefined;
   }
 
@@ -190,12 +185,32 @@ export class AuthService {
     return localStorage.getItem('token');
   }
 
-  hasPermission(perm: string) {
+  hasPermission(perm: string): boolean {
     const user = this.getUser();
     return user?.permissions.includes(perm) || false;
   }
 
-  isLoggedIn() {
+  hasAnyPermission(perms: string[]): boolean {
+    return perms.some(p => this.hasPermission(p));
+  }
+
+  getFirstAvailableRoute(): string {
+    if (this.hasPermission('search_machines')) {
+      return '/machines';
+    }
+    if (this.hasPermission('read_users')) {
+      return '/users';
+    }
+    if (this.hasPermission('create_users')) {
+      return '/create-user';
+    }
+    if (this.hasPermission('create_machine')) {
+      return '/create-machine';
+    }
+    return '/without-permissions';
+  }
+
+  isLoggedIn(): boolean {
     const token = this.getToken();
     if (!token || this.isTokenExpired(token)) {
       return false;

@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { MachineService } from '../../services/machine.service';
-import { Machine, MachineStatus } from '../../models';
 
 @Component({
   selector: 'app-create-machine',
@@ -11,6 +10,8 @@ import { Machine, MachineStatus } from '../../models';
 })
 export class CreateMachineComponent {
   name = '';
+  error: string | null = null;
+  submitting = false;
 
   constructor(
     public auth: AuthService,
@@ -18,30 +19,25 @@ export class CreateMachineComponent {
     private router: Router
   ) {}
 
-  createMachine() {
+  createMachine(): void {
     if (!this.auth.hasPermission('create_machine')) return;
     if (!this.name.trim()) {
-      alert('Unesite naziv mašine');
+      this.error = 'Please enter a machine name.';
       return;
     }
 
-    const createRequest = {
-      name: this.name.trim()
-    };
+    this.error = null;
+    this.submitting = true;
 
-    this.machineService.create(createRequest).subscribe({
+    this.machineService.create({ name: this.name.trim() }).subscribe({
       next: () => {
+        this.submitting = false;
         this.router.navigate(['/machines']);
       },
-      error: (error) => {
-        console.error('Greška pri kreiranju mašine:', error);
-        if (error.error && error.error.message) {
-          alert('Greška: ' + error.error.message);
-        } else {
-          alert('Greška pri kreiranju mašine. Pokušajte ponovo.');
-        }
+      error: (err) => {
+        this.submitting = false;
+        this.error = err.error?.message || 'Failed to create machine. Please try again.';
       }
     });
   }
 }
-

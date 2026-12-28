@@ -1,35 +1,51 @@
-<div class="container mt-5">
-  <h3 class="text-primary mb-4">Ažuriraj korisnika</h3>
-  <form (ngSubmit)="updateUser()">
-    <div class="mb-3">
-      <label class="form-label">Ime</label>
-      <input [(ngModel)]="firstName" name="firstName" class="form-control" placeholder="Ime" required>
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Prezime</label>
-      <input [(ngModel)]="lastName" name="lastName" class="form-control" placeholder="Prezime" required>
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Email</label>
-      <input [(ngModel)]="email" name="email" type="email" class="form-control" placeholder="Email" required>
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Lozinka (ostavite prazno ako ne želite da menjate)</label>
-      <input [(ngModel)]="password" name="password" type="password" class="form-control" placeholder="Lozinka">
-    </div>
+<div class="container mt-4" style="max-width: 680px;">
+  <div class="card shadow-sm p-4">
+    <h3 class="fw-bold mb-1">Edit User</h3>
+    <p class="text-muted small mb-4">Update user profile details and assigned permissions.</p>
 
-    <label class="form-label">Dozvole:</label>
-    <div class="form-check" *ngFor="let p of allPermissions">
-      <input 
-        class="form-check-input" 
-        type="checkbox" 
-        [checked]="hasPermissionSelected(p)"
-        (change)="togglePermission(p)"
-        [id]="p">
-      <label class="form-check-label" [for]="p">{{ p | permissionName }}</label>
-    </div>
+    <div *ngIf="error" class="alert alert-danger py-2 small">{{ error }}</div>
 
-    <button type="submit" class="btn btn-primary mt-3">Ažuriraj korisnika</button>
-    <button type="button" class="btn btn-secondary mt-3 ms-2" routerLink="/users">Otkaži</button>
-  </form>
+    <form (ngSubmit)="updateUser()">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">First Name</label>
+          <input [(ngModel)]="firstName" name="firstName" class="form-control" placeholder="First name" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Last Name</label>
+          <input [(ngModel)]="lastName" name="lastName" class="form-control" placeholder="Last name" required>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Email</label>
+        <input [(ngModel)]="email" name="email" type="email" class="form-control" placeholder="user@cloudforge.dev" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">New Password <span class="text-muted fw-normal">(leave blank to keep current)</span></label>
+        <input [(ngModel)]="password" name="password" type="password" class="form-control" placeholder="New password">
+      </div>
+
+      <label class="form-label small fw-semibold">Permissions</label>
+      <div class="row g-2 mb-4">
+        <div class="col-sm-6" *ngFor="let p of allPermissions">
+          <div class="form-check">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              [checked]="hasPermissionSelected(p)"
+              (change)="togglePermission(p)"
+              [id]="p">
+            <label class="form-check-label small" [for]="p">{{ p | permissionName }}</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">
+          {{ submitting ? 'Saving...' : 'Save Changes' }}
+        </button>
+        <button type="button" class="btn btn-outline-secondary" routerLink="/users">Cancel</button>
+      </div>
+    </form>
+  </div>
 </div>

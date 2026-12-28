@@ -8,18 +8,17 @@ export class MachineStatusPipe implements PipeTransform {
   transform(status: MachineStatus): string {
     switch (status) {
       case MachineStatus.RUNNING:
-        return 'Upaljena';
+        return 'Running';
       case MachineStatus.STOPPED:
-        return 'Ugašena';
+        return 'Stopped';
       case MachineStatus.STARTING:
-        return 'Paljenje...';
+        return 'Starting...';
       case MachineStatus.STOPPING:
-        return 'Gašenje...';
+        return 'Stopping...';
       case MachineStatus.RESTARTING:
-        return 'Restartovanje...';
+        return 'Restarting...';
       default:
         return status;
     }
   }
 }
-

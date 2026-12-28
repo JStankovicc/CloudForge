@@ -1,12 +1,14 @@
 <nav class="header-navbar">
-  <a class="navbar-brand">RAF Oblak</a>
+  <a class="navbar-brand" [routerLink]="auth.isLoggedIn() ? auth.getFirstAvailableRoute() : '/login'">
+    <span>Cloud<span class="brand-accent">Forge</span></span>
+  </a>
   <div *ngIf="auth.isLoggedIn()" class="nav-links">
-    <a *ngIf="auth.hasPermission('read_users')" class="nav-link" routerLink="/users">Korisnici</a>
-    <a *ngIf="auth.hasPermission('create_users')" class="nav-link" routerLink="/create-user">Novi korisnik</a>
-    <a *ngIf="auth.hasPermission('search_machines')" class="nav-link" routerLink="/machines">Mašine</a>
-    <a *ngIf="auth.hasPermission('create_machine')" class="nav-link" routerLink="/create-machine">Nova mašina</a>
-    <a *ngIf="auth.hasPermission('search_machines')" class="nav-link" routerLink="/errors">Greške</a>
-    <span class="user-name">{{ auth.getUser() | userFullName }}</span>
-    <button class="btn btn-outline-light btn-sm" (click)="logout()">Odjava</button>
+    <a *ngIf="auth.hasPermission('search_machines')" class="nav-link" routerLink="/machines" routerLinkActive="active">Machines</a>
+    <a *ngIf="auth.hasPermission('create_machine')" class="nav-link" routerLink="/create-machine" routerLinkActive="active">New Machine</a>
+    <a *ngIf="auth.hasPermission('search_machines')" class="nav-link" routerLink="/errors" routerLinkActive="active">Error Logs</a>
+    <a *ngIf="auth.hasPermission('read_users')" class="nav-link" routerLink="/users" routerLinkActive="active">Users</a>
+    <a *ngIf="auth.hasPermission('create_users')" class="nav-link" routerLink="/create-user" routerLinkActive="active">New User</a>
+    <span class="user-pill">{{ auth.getUser() | userFullName }}</span>
+    <button class="btn btn-outline-light btn-sm" (click)="logout()">Sign Out</button>
   </div>
 </nav>

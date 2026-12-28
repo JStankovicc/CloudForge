@@ -14,60 +14,60 @@ export class UserListComponent implements OnInit {
 
   constructor(public auth: AuthService, private userService: UserService) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.loadUsers();
   }
 
-  loadUsers() {
+  isCurrentUser(userId: number): boolean {
+    return this.auth.getUser()?.id === userId;
+  }
+
+  loadUsers(): void {
     this.loading = true;
     this.error = null;
-    
+
     this.userService.getAll().subscribe({
       next: (users) => {
         this.users = users;
         this.loading = false;
       },
-      error: (error) => {
-        console.error('Greška pri učitavanju korisnika:', error);
-        this.error = 'Greška pri učitavanju korisnika.';
+      error: (err) => {
+        this.error = err.error?.message || 'Failed to load users.';
         this.loading = false;
-        if (error.error && error.error.message) {
-          this.error = error.error.message;
-        }
       }
     });
   }
 
-  deleteUser(id: number) {
+  deleteUser(id: number): void {
     if (!this.auth.hasPermission('delete_users')) return;
-    
-    if (confirm('Da li ste sigurni da želite da obrišete ovog korisnika?')) {
-      this.loading = true;
-      this.error = null;
-      
-      this.userService.delete(id).subscribe({
-        next: () => {
-          this.loadUsers();
-        },
-        error: (error) => {
-          console.error('Greška pri brisanju korisnika:', error);
-          this.loading = false;
-          
-          if (error.error && error.error.message) {
-            this.error = error.error.message;
-            alert('Greška: ' + error.error.message);
-          } else if (error.status === 403) {
-            this.error = 'Nemate dozvolu za brisanje korisnika.';
-            alert('Nemate dozvolu za brisanje korisnika.');
-          } else if (error.status === 404) {
-            this.error = 'Korisnik nije pronađen.';
-            alert('Korisnik nije pronađen.');
-          } else {
-            this.error = 'Greška pri brisanju korisnika.';
-            alert('Greška pri brisanju korisnika. Pokušajte ponovo.');
-          }
-        }
-      });
+    if (this.isCurrentUser(id)) {
+      this.error = 'You cannot delete your own account.';
+      return;
     }
+
+    if (!confirm('Are you sure you want to delete this user?')) {
+      return;
+    }
+
+    this.loading = true;
+    this.error = null;
+
+    this.userService.delete(id).subscribe({
+      next: () => {
+        this.loadUsers();
+      },
+      error: (err) => {
+        this.loading = false;
+        if (err.error?.message) {
+          this.error = err.error.message;
+        } else if (err.status === 403) {
+          this.error = 'You do not have permission to delete users.';
+        } else if (err.status === 404) {
+          this.error = 'User not found.';
+        } else {
+          this.error = 'Failed to delete user. Please try again.';
+        }
+      }
+    });
   }
 }

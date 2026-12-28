@@ -4,7 +4,8 @@ import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
-  templateUrl: './login.component.html'
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.css']
 })
 export class LoginComponent {
   email = '';
@@ -14,9 +15,15 @@ export class LoginComponent {
 
   constructor(private auth: AuthService, private router: Router) {}
 
-  onSubmit() {
+  fillDemo(email: string, password: string): void {
+    this.email = email;
+    this.password = password;
+    this.error = '';
+  }
+
+  onSubmit(): void {
     if (!this.email || !this.password) {
-      this.error = 'Molimo unesite email i lozinku!';
+      this.error = 'Please enter both email and password.';
       return;
     }
 
@@ -31,32 +38,22 @@ export class LoginComponent {
           if (!user?.permissions.length) {
             this.router.navigate(['/without-permissions']);
           } else {
-            this.router.navigate([this.getFirstAvailableRoute()]);
+            this.router.navigate([this.auth.getFirstAvailableRoute()]);
           }
         } else {
-          this.error = 'Neispravni podaci!';
+          this.error = 'Invalid credentials.';
         }
       },
-      error: () => {
+      error: (err) => {
         this.loading = false;
-        this.error = 'Greška pri prijavljivanju. Pokušajte ponovo.';
+        if (err.status === 401 || err.status === 403) {
+          this.error = err.error?.message || 'Invalid email or password.';
+        } else if (err.status === 0) {
+          this.error = 'Cannot connect to server. Please ensure the backend is running.';
+        } else {
+          this.error = err.error?.message || 'Sign in failed. Please try again.';
+        }
       }
     });
-  }
-
-  getFirstAvailableRoute(): string {
-    if (this.auth.hasPermission('read_users')) {
-      return '/users';
-    }
-    if (this.auth.hasPermission('search_machines')) {
-      return '/machines';
-    }
-    if (this.auth.hasPermission('create_users')) {
-      return '/create-user';
-    }
-    if (this.auth.hasPermission('create_machine')) {
-      return '/create-machine';
-    }
-    return '/without-permissions';
   }
 }

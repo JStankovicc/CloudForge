@@ -10,60 +10,30 @@ export class RelativeDatePipe implements PipeTransform {
     const diffInSeconds = Math.floor((now.getTime() - then.getTime()) / 1000);
 
     if (diffInSeconds < 60) {
-      return 'Upravo sada';
+      return 'Just now';
     }
 
     const diffInMinutes = Math.floor(diffInSeconds / 60);
     if (diffInMinutes < 60) {
-      return `Pre ${diffInMinutes} ${this.getMinuteWord(diffInMinutes)}`;
+      return `${diffInMinutes} ${diffInMinutes === 1 ? 'minute' : 'minutes'} ago`;
     }
 
     const diffInHours = Math.floor(diffInMinutes / 60);
     if (diffInHours < 24) {
-      return `Pre ${diffInHours} ${this.getHourWord(diffInHours)}`;
+      return `${diffInHours} ${diffInHours === 1 ? 'hour' : 'hours'} ago`;
     }
 
     const diffInDays = Math.floor(diffInHours / 24);
     if (diffInDays < 30) {
-      return `Pre ${diffInDays} ${this.getDayWord(diffInDays)}`;
+      return `${diffInDays} ${diffInDays === 1 ? 'day' : 'days'} ago`;
     }
 
     const diffInMonths = Math.floor(diffInDays / 30);
     if (diffInMonths < 12) {
-      return `Pre ${diffInMonths} ${this.getMonthWord(diffInMonths)}`;
+      return `${diffInMonths} ${diffInMonths === 1 ? 'month' : 'months'} ago`;
     }
 
     const diffInYears = Math.floor(diffInMonths / 12);
-    return `Pre ${diffInYears} ${this.getYearWord(diffInYears)}`;
-  }
-
-  private getMinuteWord(count: number): string {
-    if (count === 1) return 'minut';
-    if (count < 5) return 'minuta';
-    return 'minuta';
-  }
-
-  private getHourWord(count: number): string {
-    if (count === 1) return 'sat';
-    if (count < 5) return 'sata';
-    return 'sati';
-  }
-
-  private getDayWord(count: number): string {
-    if (count === 1) return 'dan';
-    return 'dana';
-  }
-
-  private getMonthWord(count: number): string {
-    if (count === 1) return 'mesec';
-    if (count < 5) return 'meseca';
-    return 'meseci';
-  }
-
-  private getYearWord(count: number): string {
-    if (count === 1) return 'godinu';
-    if (count < 5) return 'godine';
-    return 'godina';
+    return `${diffInYears} ${diffInYears === 1 ? 'year' : 'years'} ago`;
   }
 }
-

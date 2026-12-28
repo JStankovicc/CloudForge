@@ -43,14 +43,7 @@ export interface ErrorMessage {
   id: number;
   date: Date;
   machineId: number;
+  machineName?: string;
   operation: string;
   message: string;
-}
-
-export interface ScheduledOperation {
-  id: number;
-  machineId: number;
-  operation: 'START' | 'STOP' | 'RESTART';
-  scheduledFor: Date;
-  status: 'PENDING' | 'COMPLETED' | 'FAILED';
 }

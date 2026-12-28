@@ -13,11 +13,13 @@ export class CreateUserComponent {
   email = '';
   password = '';
   permissions: string[] = [];
+  error: string | null = null;
+  submitting = false;
 
   allPermissions = [
-    'read_users', 
-    'create_users', 
-    'update_users', 
+    'read_users',
+    'create_users',
+    'update_users',
     'delete_users',
     'search_machines',
     'start_machine',
@@ -30,7 +32,7 @@ export class CreateUserComponent {
 
   constructor(public auth: AuthService, private router: Router) {}
 
-  togglePermission(perm: string) {
+  togglePermission(perm: string): void {
     const index = this.permissions.indexOf(perm);
     if (index === -1) {
       this.permissions.push(perm);
@@ -43,33 +45,31 @@ export class CreateUserComponent {
     return this.permissions.includes(perm);
   }
 
-  createUser() {
+  createUser(): void {
     if (!this.auth.hasPermission('create_users')) return;
 
-    if (!this.firstName || !this.lastName || !this.email || !this.password || this.permissions.length === 0) {
-      alert('Sva polja su obavezna i morate izabrati bar jednu dozvolu.');
+    if (!this.firstName.trim() || !this.lastName.trim() || !this.email.trim() || !this.password.trim() || this.permissions.length === 0) {
+      this.error = 'All fields are required and at least one permission must be selected.';
       return;
     }
 
-    const registerRequest = {
-      firstName: this.firstName,
-      lastName: this.lastName,
-      email: this.email,
+    this.error = null;
+    this.submitting = true;
+
+    this.auth.register({
+      firstName: this.firstName.trim(),
+      lastName: this.lastName.trim(),
+      email: this.email.trim(),
       password: this.password,
       permissions: this.permissions
-    };
-
-    this.auth.register(registerRequest).subscribe({
-      next: (response) => {
+    }).subscribe({
+      next: () => {
+        this.submitting = false;
         this.router.navigate(['/users']);
       },
-      error: (error) => {
-        console.error('Greška pri kreiranju korisnika:', error);
-        if (error.error && error.error.message) {
-          alert('Greška: ' + error.error.message);
-        } else {
-          alert('Greška pri kreiranju korisnika. Pokušajte ponovo.');
-        }
+      error: (err) => {
+        this.submitting = false;
+        this.error = err.error?.message || 'Failed to create user. Please try again.';
       }
     });
   }

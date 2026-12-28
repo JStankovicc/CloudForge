@@ -1,18 +1,27 @@
-<div class="container mt-5">
-  <h3 class="text-primary mb-4">Dodaj novu mašinu</h3>
-  <form (ngSubmit)="createMachine()">
-    <div class="mb-3">
-      <label class="form-label">Naziv mašine</label>
-      <input 
-        [(ngModel)]="name" 
-        name="name" 
-        class="form-control" 
-        placeholder="Unesite naziv mašine" 
-        required>
-    </div>
+<div class="container mt-4" style="max-width: 560px;">
+  <div class="card shadow-sm p-4">
+    <h3 class="fw-bold mb-1">Create Virtual Machine</h3>
+    <p class="text-muted small mb-4">Provision a new cloud instance in the STOPPED state.</p>
 
-    <button type="submit" class="btn btn-success mt-3">Kreiraj mašinu</button>
-    <button type="button" class="btn btn-secondary mt-3 ms-2" routerLink="/machines">Otkaži</button>
-  </form>
+    <div *ngIf="error" class="alert alert-danger py-2 small">{{ error }}</div>
+
+    <form (ngSubmit)="createMachine()">
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Machine Name</label>
+        <input
+          [(ngModel)]="name"
+          name="name"
+          class="form-control"
+          placeholder="e.g. prod-worker-03"
+          required>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">
+          {{ submitting ? 'Creating...' : 'Create Machine' }}
+        </button>
+        <button type="button" class="btn btn-outline-secondary" routerLink="/machines">Cancel</button>
+      </div>
+    </form>
+  </div>
 </div>
-

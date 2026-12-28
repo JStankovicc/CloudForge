@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { UserService } from '../../services/user.service';
-import { User } from '../../models';
 
 @Component({
   selector: 'app-edit-user',
@@ -16,11 +15,13 @@ export class EditUserComponent implements OnInit {
   email = '';
   password = '';
   permissions: string[] = [];
+  error: string | null = null;
+  submitting = false;
 
   allPermissions = [
-    'read_users', 
-    'create_users', 
-    'update_users', 
+    'read_users',
+    'create_users',
+    'update_users',
     'delete_users',
     'search_machines',
     'start_machine',
@@ -38,7 +39,7 @@ export class EditUserComponent implements OnInit {
     private router: Router
   ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.userId = +id;
@@ -46,7 +47,7 @@ export class EditUserComponent implements OnInit {
     }
   }
 
-  loadUser() {
+  loadUser(): void {
     this.userService.getById(this.userId).subscribe({
       next: (user) => {
         this.firstName = user.firstName;
@@ -55,49 +56,47 @@ export class EditUserComponent implements OnInit {
         this.password = '';
         this.permissions = [...user.permissions];
       },
-      error: (error) => {
-        console.error('Greška pri učitavanju korisnika:', error);
-        alert('Greška pri učitavanju korisnika. Pokušajte ponovo.');
-        this.router.navigate(['/users']);
+      error: (err) => {
+        this.error = err.error?.message || 'Failed to load user details.';
       }
     });
   }
 
-  updateUser() {
+  updateUser(): void {
     if (!this.auth.hasPermission('update_users')) return;
 
-    if (!this.firstName || !this.lastName || !this.email || this.permissions.length === 0) {
-      alert('Sva polja su obavezna i morate izabrati bar jednu dozvolu.');
+    if (!this.firstName.trim() || !this.lastName.trim() || !this.email.trim() || this.permissions.length === 0) {
+      this.error = 'All required fields must be filled and at least one permission must be selected.';
       return;
     }
 
-    const updateRequest = {
-      firstName: this.firstName,
-      lastName: this.lastName,
-      email: this.email,
+    const updateRequest: any = {
+      firstName: this.firstName.trim(),
+      lastName: this.lastName.trim(),
+      email: this.email.trim(),
       permissions: this.permissions
     };
 
     if (this.password && this.password.trim() !== '') {
-      (updateRequest as any).password = this.password;
+      updateRequest.password = this.password;
     }
+
+    this.error = null;
+    this.submitting = true;
 
     this.userService.update(this.userId, updateRequest).subscribe({
       next: () => {
+        this.submitting = false;
         this.router.navigate(['/users']);
       },
-      error: (error) => {
-        console.error('Greška pri ažuriranju korisnika:', error);
-        if (error.error && error.error.message) {
-          alert('Greška: ' + error.error.message);
-        } else {
-          alert('Greška pri ažuriranju korisnika. Pokušajte ponovo.');
-        }
+      error: (err) => {
+        this.submitting = false;
+        this.error = err.error?.message || 'Failed to update user. Please try again.';
       }
     });
   }
 
-  togglePermission(perm: string) {
+  togglePermission(perm: string): void {
     const index = this.permissions.indexOf(perm);
     if (index === -1) {
       this.permissions.push(perm);
@@ -110,4 +109,3 @@ export class EditUserComponent implements OnInit {
     return this.permissions.includes(perm);
   }
 }
-
