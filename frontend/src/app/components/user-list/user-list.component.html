@@ -1,0 +1,28 @@
+<div class="container mt-5">
+
+  <table *ngIf="auth.hasPermission('read_users')" class="table table-hover table-bordered shadow-sm">
+    <thead class="table-primary">
+    <tr>
+      <th>Ime</th>
+      <th>Prezime</th>
+      <th>Email</th>
+      <th *ngIf="auth.hasPermission('delete_users')" class="text-center">Brisanje</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr *ngFor="let u of users">
+      <td>{{ u.firstName }}</td>
+      <td>{{ u.lastName }}</td>
+      <td>
+        <a *ngIf="auth.hasPermission('update_users')" [routerLink]="['/users/edit', u.id]" class="text-decoration-none">
+          {{ u.email }}
+        </a>
+        <span *ngIf="!auth.hasPermission('update_users')">{{ u.email }}</span>
+      </td>
+      <td *ngIf="auth.hasPermission('delete_users')" class="text-center">
+        <button class="btn btn-sm btn-outline-danger" (click)="deleteUser(u.id)">Obriši</button>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
